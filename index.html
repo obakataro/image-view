@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Minecraft Reference PiP</title>
+<style>
+  body { font-family: sans-serif; }
+  #ref { max-width: 400px; display: block; margin-bottom: 10px; }
+  .thumb { width: 60px; cursor: pointer; margin: 2px; border: 2px solid transparent; }
+  .thumb.active { border-color: red; }
+</style>
+</head>
+<body>
+
+<h3>参考画像（アップロード式）</h3>
+
+<input type="file" accept="image/*" multiple onchange="loadImages(this.files)">
+<br><br>
+
+<img id="ref">
+
+<div id="thumbs"></div>
+
+<br>
+<button onclick="startPiP()">PiPで表示</button>
+
+<script>
+const images = [];
+let current = null;
+let canvas, ctx;
+
+function loadImages(files) {
+  for (const file of files) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      images.push(e.target.result);
+      createThumb(e.target.result);
+      if (!current) setImg(e.target.result);
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+function createThumb(src) {
+  const img = document.createElement("img");
+  img.src = src;
+  img.className = "thumb";
+  img.onclick = () => setImg(src, img);
+  document.getElementById("thumbs").appendChild(img);
+}
+
+function setImg(src, el) {
+  current = src;
+  document.getElementById("ref").src = src;
+  document.querySelectorAll(".thumb").forEach(t => t.classList.remove("active"));
+  if (el) el.classList.add("active");
+}
+
+async function startPiP() {
+  const img = document.getElementById("ref");
+
+  canvas = document.createElement("canvas");
+  ctx = canvas.getContext("2d");
+
+  function resize() {
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+  }
+  resize();
+
+  function draw() {
+    if (img.complete && current) {
+      ctx.drawImage(img, 0, 0);
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+
+  const video = document.createElement("video");
+  video.srcObject = canvas.captureStream(30);
+  await video.play();
+  await video.requestPictureInPicture();
+}
+</script>
+
+</body>
+</html>
